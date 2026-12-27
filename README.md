@@ -10,7 +10,22 @@ A 3×3 launcher menu for macOS, driven by the numpad. Press Ctrl+Num0, then a di
 
 ## Install
 
-SquareMenu is built from source. You need macOS 14 or newer, the Xcode Command Line Tools (`xcode-select --install`) and [just](https://github.com/casey/just) (`brew install just`).
+Requires macOS 14 (Sonoma) or newer.
+
+### Homebrew
+
+```sh
+brew tap aliksend/squaremenu https://github.com/aliksend/squaremenu
+brew install --cask squaremenu
+# Remove the app from quarantine: macOS blocks downloaded apps that aren't notarized by Apple
+xattr -dr com.apple.quarantine /Applications/SquareMenu.app
+```
+
+Run the `xattr` line again after each `brew upgrade --cask squaremenu`.
+
+### From source
+
+You need the Xcode Command Line Tools (`xcode-select --install`) and [just](https://github.com/casey/just) (`brew install just`).
 
 ```sh
 git clone https://github.com/aliksend/squaremenu.git && cd squaremenu

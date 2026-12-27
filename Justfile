@@ -17,17 +17,26 @@ build:
 dev: build
     .build/debug/SquareMenu
 
-# Build release and package into build/SquareMenu.app
-bundle:
-    swift build -c release
+# Build release and package into build/SquareMenu.app (swiftflags: e.g. "--arch arm64 --arch x86_64")
+bundle swiftflags="":
+    swift build -c release {{swiftflags}}
     rm -rf {{app}}
     mkdir -p {{app}}/Contents/MacOS {{app}}/Contents/Resources
-    cp "$(swift build -c release --show-bin-path)/SquareMenu" {{app}}/Contents/MacOS/
+    cp "$(swift build -c release {{swiftflags}} --show-bin-path)/SquareMenu" {{app}}/Contents/MacOS/
     cp Resources/Info.plist {{app}}/Contents/
     cp -R Plugins {{app}}/Contents/Resources/plugins
     if ls Resources/menubar.* >/dev/null 2>&1; then cp Resources/menubar.* {{app}}/Contents/Resources/; fi
     codesign --force --sign "{{sign}}" {{app}}
     @echo "Done: {{app}}"
+
+# Universal (arm64 + x86_64) release build with this version, zipped to build/SquareMenu-<version>.zip (used by CI)
+release version: (bundle "--arch arm64 --arch x86_64")
+    plutil -replace CFBundleShortVersionString -string "{{version}}" {{app}}/Contents/Info.plist
+    plutil -replace CFBundleVersion -string "{{version}}" {{app}}/Contents/Info.plist
+    codesign --force --sign "{{sign}}" {{app}}
+    rm -f build/SquareMenu-{{version}}.zip
+    ditto -c -k --keepParent {{app}} build/SquareMenu-{{version}}.zip
+    @echo "Done: build/SquareMenu-{{version}}.zip"
 
 # Build the .app and run it (the previous instance is closed)
 run: bundle

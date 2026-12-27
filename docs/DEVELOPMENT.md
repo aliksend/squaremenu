@@ -11,6 +11,7 @@
 just build      # debug build (swift build)
 just dev        # run the debug build in the terminal, logs visible; Ctrl+C quits
 just bundle     # release build packaged and signed as build/SquareMenu.app
+just release 0.1.0   # universal release build zipped to build/SquareMenu-0.1.0.zip (CI)
 just run        # bundle and run (the previous instance is closed)
 just install    # bundle and copy to ~/Applications
 just snapshot keys="7 + 0" out=build/menu.png   # render the menu to PNG, no window
@@ -20,6 +21,12 @@ just plugins    # open the user plugins folder
 just cert       # create the self-signed signing certificate (once)
 just --list     # all commands
 ```
+
+## Releases
+
+Push a version tag: `git tag v0.1.0 && git push origin v0.1.0`. The `Release` workflow (`.github/workflows/release.yml`) runs `just sign="SquareMenu Release" release <version>` on a macOS runner: a universal (arm64 + x86_64) `SquareMenu.app`, zipped. It is signed with the self-signed "SquareMenu Release" certificate from the repository secrets `SIGNING_CERT_P12` (the .p12, base64) and `SIGNING_CERT_PASSWORD`. Every release has the same signing identity, so macOS keeps granted permissions across upgrades; a copy of the certificate is in the maintainer's login keychain. It creates a GitHub release with the zip and updates `Casks/squaremenu.rb` (version and sha256) on `main`. The repository itself is the Homebrew tap: `brew tap aliksend/squaremenu https://github.com/aliksend/squaremenu`.
+
+The app is not notarized (that needs a paid Apple Developer ID), so users remove the quarantine flag after install (see README).
 
 ## Signing and macOS permissions
 
