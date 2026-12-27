@@ -61,8 +61,8 @@ plugins:
     mkdir -p ~/.config/squaremenu/plugins
     open ~/.config/squaremenu/plugins
 
-# Create a self-signed "SquareMenu Dev" certificate for signing (once).
 # On the first signing macOS asks for key access: choose "Always Allow".
+# Create a self-signed "SquareMenu Dev" certificate for signing (once)
 cert:
     #!/usr/bin/env bash
     set -euo pipefail
