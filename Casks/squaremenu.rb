@@ -4,8 +4,8 @@
 #   brew tap aliksend/squaremenu https://github.com/aliksend/squaremenu
 #   brew install --cask squaremenu
 cask "squaremenu" do
-  version "0.0.0"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  version "0.1.0"
+  sha256 "ed745e9976be6a9b729eae79b1187dfaa67f2932ceb0a6e023f0f816f3a08a3c"
 
   url "https://github.com/aliksend/squaremenu/releases/download/v#{version}/SquareMenu-#{version}.zip"
   name "SquareMenu"
