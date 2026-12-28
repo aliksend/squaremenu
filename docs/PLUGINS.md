@@ -21,6 +21,7 @@ Built-in plugins:
 | `zed` | App plugin for Zed: the `{ "app": "Zed" }` tile and recent projects (local and SSH) on the right of the Zed app menu, opened via the Zed CLI |
 | `pomodoro` | A work/break timer with notifications. The tile is a folder: the timer + "Start/Pause", "Skip", "Reset"; `action: "toggle"` means start/pause with one press |
 | `calendar` | The next meeting (a press joins the call) or a folder of today's meetings (EventKit) |
+| `fork` | App plugin for the Fork git client: the `{ "app": "Fork" }` tile shows the repository count and the latest one; the app menu lists repositories on the right (recently opened first, then by name; a press opens it via the `fork` CLI) and has **Pull** on 4 (Fork's Repository → Pull for the active repository, needs Accessibility). Reads Fork's undocumented `repositories.toml` |
 | `ardia` | App plugin for the Ardia browser: the `{ "app": "Ardia" }` tile shows the tab count; the app menu has three folders on the right: 9 top pinned tiles, 6 pinned tabs (groups as folders), 3 regular tabs. A press switches to the tab (via the `ardia` CLI) |
 | `t3` | App plugin for T3 Code: the `{ "app": "T3 Code (Beta)" }` tile is a live thread summary; the app menu lists active threads with branches (via `t3 thread list/show --json`), a press opens the thread. Setting: `plugins.t3.projects` |
 | `keys` | A key sequence: shortcuts, media keys (play, next, prev…), typing text. Needs the Accessibility permission |
@@ -29,7 +30,7 @@ Built-in plugins:
 
 `fs` folder actions exist only if the config sets them: without settings, a folder has no action tiles.
 
-`t3`, `zed` and `ardia` are app plugins: they have no `tile()` and can't be cells. Use `{ "app": "T3 Code (Beta)" }`, `{ "app": "Zed" }`; a cell like `{ "t3": {} }` is a config error with this hint.
+`t3`, `zed`, `ardia` and `fork` are app plugins: they have no `tile()` and can't be cells. Use `{ "app": "T3 Code (Beta)" }`, `{ "app": "Zed" }`, `{ "app": "Fork" }`; a cell like `{ "t3": {} }` is a config error with this hint.
 
 ## Minimal plugin
 

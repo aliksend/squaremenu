@@ -190,7 +190,7 @@ enum ConfigLoader {
       //   { "fs": "~/Downloads" }                    — folder: contents as a list on the right, actions on the left
       //       { "fs": { "path": …, "sort": "name|modified|created|added|size", "order": "asc|desc", "depth": 1 } }
       //   { "app": "Safari" }                        — app menu: open + its actions and menu items;
-      //                                                apps with a plugin (T3 Code, Zed) get a live tile and a list
+      //                                                apps with a plugin (T3 Code, Zed, Ardia, Fork) get a live tile and a list
       //   { "folder": { "tiles": { … } } }           — custom folder with any tiles
       //   { "style": { "title": "…", "symbol": "…", "action": { … } } } — custom title / icon for any tile
       //   crypto, weather, wallet, command, keys, pomodoro, calendar — see "Examples".
@@ -234,7 +234,7 @@ enum ConfigLoader {
 
       // Custom actions in the app menu (Num5 or { "app": … }): slots 9, 4, 6, 1, 2, 3
       // (7 is "Open", 8 is "Menu" with the menu bar items). Apps whose plugin shows a list
-      // (T3 Code, Zed, Ardia) keep 9/6/3 for it. Your tiles win over plugin actions.
+      // (T3 Code, Zed, Ardia, Fork) keep 9/6/3 for it. Your tiles win over plugin actions.
       // "badges": true/false turns the Dock badge on this app's tiles on or off.
       "apps": {
         "Mail": { "badges": false },
