@@ -85,12 +85,12 @@ enum Schema {
                     }),
                 ],
                 "apps": [
-                    "description": "App settings: name or bundle id → { tiles (4, 1, 2; 7 is \"Open\", 8 is \"Menu\", 9/6/3 is the plugin list), badges }",
+                    "description": "App settings: name or bundle id → { tiles (9, 4, 6, 1, 2, 3; 7 is \"Open\", 8 is \"Menu\"; 9/6/3 is the list if a plugin gives one), badges }",
                     "type": "object",
                     "additionalProperties": [
                         "type": "object",
                         "properties": [
-                            "tiles": ["type": "object", "propertyNames": ["enum": ["4", "1", "2"]],
+                            "tiles": ["type": "object", "propertyNames": ["enum": ["9", "4", "6", "1", "2", "3"]],
                                       "additionalProperties": ["$ref": "#/definitions/cell"]],
                             "badges": ["type": "boolean", "description": "Dock badge on this app's tiles (overrides the top-level badges)"],
                         ],

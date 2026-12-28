@@ -61,7 +61,7 @@ function entryNode(e, o) {
     return {
       title: e.displayName,
       icon: { file: e.path },
-      folder: { layout: "list" },
+      folder: { list: true },
       data: { ...o, path: e.path, depth: o.depth == null ? null : o.depth - 1 },
     };
   }
@@ -134,7 +134,7 @@ plugin({
     if (!st) throw new Error("no such path: " + sm.path.expand(params.path));
     const o = opts(params, st.path);
     // The configured folder itself always opens in the menu; depth limits nested ones.
-    if (isDir(st)) return { title: st.displayName, icon: { file: st.path }, folder: { layout: "list" }, data: o };
+    if (isDir(st)) return { title: st.displayName, icon: { file: st.path }, folder: { list: true }, data: o };
     return entryNode(st, o);
   },
 

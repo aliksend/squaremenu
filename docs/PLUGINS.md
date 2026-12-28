@@ -97,7 +97,7 @@ The app menu opens:
 - with the cell `{ "app": "Zed" }` (`{ "open": "Zed" }` launches the app with one press);
 - with key **5** on the root (or Mod+Num5 with the menu closed): the menu of the current frontmost app.
 
-The app menu layout is always the same: **7 is "Open"**, **8 is "Menu"** (the app's menu bar items, built by the host; only for a running app), custom actions are on **4, 1, 2**, the right column is a list (projects, threads…), the center is "back" as everywhere (only the root changes the center: there it is the current app). Before any action from an app menu the host brings that app to the front, so shortcuts like ⌘T go to it and not to the currently active app. Custom actions for any app are set in the config (the `apps` section, keyed by app name or bundle id; tiles on 4, 1, 2):
+The app menu: **7 is "Open"**, **8 is "Menu"** (the app's menu bar items, built by the host; only for a running app), actions go on the other keys. If a plugin of the app has `appList`, the right column (9, 6, 3) is its list (projects, threads…) and actions go on 4, 1, 2; otherwise the menu is a grid and actions can also use 9, 6, 3. The center is "back" as everywhere (only the root changes the center: there it is the current app). Before any action from an app menu the host brings that app to the front, so shortcuts like ⌘T go to it and not to the currently active app. Custom actions for any app are set in the config (the `apps` section, keyed by app name or bundle id; tiles on 9, 4, 6, 1, 2, 3). A config tile wins over a plugin action on the same key; a config tile on 9/6/3 of an app with a list is not shown, with a warning after the config reloads:
 
 ```json
 "apps": {
@@ -134,10 +134,10 @@ Good practice for network plugins: `tile()` returns a tile right away (with the 
 |---|---|---|
 | `tile(params)` | on config load, for the cell `{ "<name>": params }` | a tile |
 | `children(data)` | when a folder of this plugin opens | tiles (each with its `slot`), as an array or `{ tiles: [...], list: [...] }` |
-| `list(data, offset, count)` | optional; for folders with the `list` layout, a page of the right column | `{ items: [...], hasMore }` |
+| `list(data, offset, count)` | optional; for folders with a list (`folder: { list: true }`), a page of the right column | `{ items: [...], hasMore }` |
 | `appTile(app)` | optional, app plugins; for the `{ "app": … }` tile (and again after its `refresh`) | a tile (a press opens the app menu) |
 | `appList(app, offset, count)` | optional; the list on the right in an app menu (projects, threads…) | `{ items: [...], hasMore }` |
-| `actions(app)` | optional, app plugins; when the app menu opens | action tiles on 4, 1, 2 |
+| `actions(app)` | optional, app plugins; when the app menu opens | action tiles on free keys: 4, 1, 2, and 9, 6, 3 if there is no `appList` (config tiles win) |
 | `activate(data)` | on a press on an action tile without `open` | what to do with the menu (see below) |
 | `update(data)` | for a live tile (`refresh`), while the menu is open | a new tile |
 
@@ -163,14 +163,14 @@ Good practice for network plugins: `tile()` returns a tile right away (with the 
 
   // Exactly one of the behaviors:
   open: "…",                    // open an app, a path (/ or ~) or a link (with a scheme); the host does it
-  folder: { layout: "list" },   // folder: "grid" is 8 tiles, "list" is 5 tiles + a list on the right
+  folder: { list: true },       // folder; list: true makes the right column a list, without it all 8 keys are tiles
   // neither: a press calls activate(data)
 
   data: { … },                  // any plugin data (JSON-compatible only)
 }
 ```
 
-A folder can be bound to an app: `folder: { layout, app: "<bundle id>" }`. Then before an action in it, that app is brought to the front, as in an app menu.
+A folder can be bound to an app: `folder: { list, app: "<bundle id>" }`. Then before an action in it, that app is brought to the front, as in an app menu.
 
 Instead of a ready tile, a plugin can return **a cell in config format**: `{ cell: { open: "Safari" }, slot: 7 }`. The host builds it through the right plugin. The `folder` plugin works this way.
 
@@ -213,10 +213,10 @@ function view(coin) {
 
 ## Folder layout
 
-The folder declares its layout itself (`folder.layout`); the host doesn't choose it.
+The folder says itself whether it has a list; the host doesn't guess.
 
-- `grid`: tiles on 7, 8, 9, 4, 6, 1, 2, 3.
-- `list`: tiles on 7, 8, 4, 1, 2. The right column is a list: keys 9, 6, 3, scrolled with `+`/`−` by 3 items.
+- No list (`folder: true` or `folder: {}`; in the config, no `list` key): tiles on 7, 8, 9, 4, 6, 1, 2, 3.
+- With a list (`folder: { list: true }`; in the config, a `list` key, even an empty one): tiles on 7, 8, 4, 1, 2. The right column is the list: keys 9, 6, 3, scrolled with `+`/`−` by 3 items.
 
 **Tiles go only on their explicit `slot`.** The host never places anything "in order": tiles don't shift when there are more or fewer of them. A tile without a `slot`, or on an unavailable or taken key, is not shown, and the error is logged. Action sets in settings (`plugins.fs.actions` etc.) are objects "key → cell" too, not arrays.
 

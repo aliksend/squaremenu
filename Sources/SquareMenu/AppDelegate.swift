@@ -109,7 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // A newer reload started meanwhile: its result wins.
             guard generation == reloadGeneration else { return }
             menu.root = root
-            problems += rootProblems
+            problems += rootProblems + (await Resolver.appListConflicts())
             NSLog("SquareMenu: config loaded (\(ConfigLoader.fileName)), tiles: \(root.tiles.count)")
             do { try await Schema.write() } catch { NSLog("SquareMenu: schema: \(error.localizedDescription)") }
             if !problems.isEmpty {

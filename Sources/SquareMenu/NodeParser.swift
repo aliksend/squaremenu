@@ -18,7 +18,7 @@ enum NodeParser {
         )
     }
 
-    /// { title, subtitle?, icon?, slot?, folder?: { layout } | true, open?: "…" | { path|url|app }, data? }
+    /// { title, subtitle?, icon?, slot?, folder?: { list?, app? } | true, open?: "…" | { path|url|app }, data? }
     /// or { cell: <cell in config format>, slot? }: the host builds the tile (through any plugin).
     static func node(_ raw: Any?, plugin: String) async throws -> Node {
         guard let d = raw as? [String: Any] else {
@@ -52,12 +52,16 @@ enum NodeParser {
         }
         let kind: Node.Kind
         if let f = d["folder"], !(f is NSNull), (f as? Bool) != false {
-            let layoutName = (f as? [String: Any])?["layout"] as? String ?? "grid"
-            guard let layout = Layout(rawValue: layoutName) else {
-                throw ConfigError.message("\(plugin): unknown layout \"\(layoutName)\" (allowed: grid, list)")
+            // { list: true }: the right column (9, 6, 3) is a list; otherwise all 8 slots are tiles.
+            let fd = f as? [String: Any] ?? [:]
+            for key in fd.keys where key != "list" && key != "app" {
+                throw ConfigError.message("\(plugin): folder: unknown key \"\(key)\" (allowed: list, app)")
             }
-            var folder = Folder(layout: layout, plugin: plugin, data: data)
-            if let app = (f as? [String: Any])?["app"] as? String { folder.context = AppInfo(app) }
+            if let l = fd["list"], !(l is Bool) {
+                throw ConfigError.message("\(plugin): folder.list must be true or false")
+            }
+            var folder = Folder(layout: fd["list"] as? Bool == true ? .list : .grid, plugin: plugin, data: data)
+            if let app = fd["app"] as? String { folder.context = AppInfo(app) }
             kind = .folder(folder)
         } else if let o = d["open"] {
             kind = .action(.open(try openTarget(o)))

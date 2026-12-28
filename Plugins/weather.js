@@ -60,7 +60,7 @@ const deg = (v) => `${Math.round(v)}°`;
 function view(o, f, error) {
   if (!f) {
     return { title: o.city || "Weather", subtitle: "no data", icon: { symbol: "cloud", color: "#A9A3D6" },
-             folder: { layout: "grid" }, refresh: 60000, data: o };
+             folder: true, refresh: 60000, data: o };
   }
   const c = f.data.current;
   const d = describe(c.weather_code);
@@ -69,7 +69,7 @@ function view(o, f, error) {
     title: f.place.name,
     subtitle: `${d.text} · ${deg(daily.temperature_2m_min[0])}…${deg(daily.temperature_2m_max[0])}`,
     icon: { text: deg(c.temperature_2m) },
-    folder: { layout: "grid" },
+    folder: true,
     refresh: REFRESH,
     data: o,
   };
@@ -92,7 +92,7 @@ function fetchForecast(o) {
 
 function loadingView(o) {
   return { title: o.city || "Weather", subtitle: "loading…", icon: { symbol: "cloud", color: "#A9A3D6" },
-           folder: { layout: "grid" }, refresh: 500, data: o };
+           folder: true, refresh: 500, data: o };
 }
 
 async function load(o) {

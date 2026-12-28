@@ -144,9 +144,9 @@ enum Resolver {
         return nil
     }
 
-    /// Level with the app actions. Fixed layout: 7 "Open", 8 "Menu" (the menu bar, by the host),
-    /// 4/1/2 custom actions (the `apps` config section + plugins with `apps: [bundleId]`),
-    /// 9/6/3 the paged list from the first plugin with `appList`, the center is "back".
+    /// Level with the app actions: 7 "Open", 8 "Menu" (the menu bar, by the host); the other slots are
+    /// actions from the `apps` config section and plugins with `apps: [bundleId]` (the config wins);
+    /// if a plugin has `appList`, 9/6/3 is its paged list. The center is "back".
     static func appMenu(_ app: AppInfo) async throws -> Level {
         // Config cells: in parallel, slow ones become placeholders (as in the root).
         let cells = (appsConfig[app.bundleId]?["tiles"] as? [String: Any] ?? [:])
@@ -161,14 +161,21 @@ enum Resolver {
             },
             onError: { i, e in NSLog("SquareMenu: apps.\(app.name).\(cells[i].key): \(e.localizedDescription)") }
         )
-        // Plugin actions: in parallel, only on 4/1/2 (7 is "Open", 8 is "Menu").
         let plugins = await host.plugins(forApp: app.bundleId)
+        // The list on the right comes from the first plugin with appList(app, offset, count) (projects, threads…);
+        // loaded after opening. Without it the menu is a grid and 9, 6, 3 are free for actions.
+        var paging: Level.Paging?
+        for plugin in plugins where await host.has(plugin, "appList") {
+            paging = .init(plugin: plugin, method: "appList", data: app.dict, hasMore: true)
+            break
+        }
+        let allowed = Level.appActionSlots.filter { paging == nil || !Level.listColumnSlots.contains($0) }
+        // Plugin actions: in parallel, on the free action slots.
         let fromPlugins = await withTaskGroup(of: (Int, [Node]).self) { group in
             for (i, plugin) in plugins.enumerated() {
                 group.addTask {
                     guard await host.has(plugin, "actions") else { return (i, []) }
                     do {
-                        let allowed = Level.appActionSlots
                         return (i, try await host.actions(plugin: plugin, app: app).filter { n in
                             guard let s = n.slot, allowed.contains(s) else {
                                 NSLog("SquareMenu: \(plugin).actions(\(app.name)): \"\(n.title)\" must be on \(allowed), not \(n.slot.map(String.init) ?? "no slot")")
@@ -186,20 +193,39 @@ enum Resolver {
             for await r in group { out.append(r) }
             return out.sorted { $0.0 < $1.0 }.flatMap { $0.1 }
         }
-        tiles += fromPlugins
-        // The list on the right comes from the first plugin with appList(app, offset, count) (projects, threads…); loaded after opening.
-        var paging: Level.Paging?
-        for plugin in plugins where await host.has(plugin, "appList") {
-            paging = .init(plugin: plugin, method: "appList", data: app.dict, hasMore: true)
-            break
+        // The config wins over plugins: a plugin action on a slot taken in the config is dropped.
+        let configSlots = Set(tiles.compactMap(\.slot))
+        for n in fromPlugins {
+            if let s = n.slot, configSlots.contains(s) {
+                NSLog("SquareMenu: \(app.name): slot \(s) is taken in the config, plugin action \"\(n.title)\" not shown")
+            } else {
+                tiles.append(n)
+            }
         }
         let open = Node(title: "Open", subtitle: app.name, icon: .file(app.url.path),
                         kind: .action(.open(.app(app.url))), slot: Level.appOpenSlot)
         var fixed = [open]
         if AXMenu.runningApp(app.bundleId) != nil { fixed.append(menuNode(app)) }
-        var level = Level(title: app.name, layout: .list, tiles: fixed + tiles, list: [], paging: paging)
+        var level = Level(title: app.name, layout: paging == nil ? .grid : .list, tiles: fixed + tiles, list: [], paging: paging)
         level.app = app
         return level
+    }
+
+    /// `apps.<app>.tiles` on 9, 6, 3 of an app whose plugin gives it a list: those tiles are not shown.
+    /// Checked after plugins load (only then is it known which apps have a list).
+    static func appListConflicts() async -> [String] {
+        var problems: [String] = []
+        for (bundleId, entry) in appsConfig {
+            let taken = (entry["tiles"] as? [String: Any] ?? [:]).keys
+                .filter { Level.listColumnSlots.contains(Int($0) ?? 0) }.sorted()
+            guard !taken.isEmpty else { continue }
+            for plugin in await host.plugins(forApp: bundleId) where await host.has(plugin, "appList") {
+                let name = AppInfo(bundleId)?.name ?? bundleId
+                problems.append("apps.\(name).tiles: \(taken.joined(separator: ", ")) not shown, the right column is the list of the \(plugin) plugin")
+                break
+            }
+        }
+        return problems
     }
 
     // MARK: - "Menu": the app's menu bar

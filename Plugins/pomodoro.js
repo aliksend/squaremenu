@@ -76,7 +76,7 @@ function folderView(o) {
   const t = view({ ...o, action: "toggle" });
   if (s.phase === "idle") t.subtitle = s.done ? `done: ${s.done}` : "timer";
   else if (!s.paused) t.subtitle = s.phase === "work" ? "work" : "break";
-  return { ...t, folder: { layout: "grid" }, data: o };
+  return { ...t, folder: true, data: o };
 }
 
 function view(o) {

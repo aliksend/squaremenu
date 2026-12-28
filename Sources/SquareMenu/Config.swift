@@ -131,7 +131,7 @@ enum ConfigLoader {
                     continue
                 }
                 for key in (v["tiles"] as? [String: Any] ?? [:]).keys where !Level.appActionSlots.contains(Int(key) ?? 0) {
-                    throw ConfigError.message("\(fileName): apps.\(name).tiles: slots 4, 1, 2 (7 is \"Open\", 8 is \"Menu\", 9, 6, 3 are the list), not \(key)")
+                    throw ConfigError.message("\(fileName): apps.\(name).tiles: slots 9, 4, 6, 1, 2, 3 (7 is \"Open\", 8 is \"Menu\"), not \(key)")
                 }
                 config.apps[info.bundleId] = v
                 if let badge { config.appBadges[info.bundleId] = badge }
@@ -232,8 +232,9 @@ enum ConfigLoader {
         }
       },
 
-      // Custom actions in the app menu (Num5 or { "app": … }): slots 4, 1, 2
-      // (7 is "Open", 8 is "Menu" with the menu bar items, 9/6/3 are the list).
+      // Custom actions in the app menu (Num5 or { "app": … }): slots 9, 4, 6, 1, 2, 3
+      // (7 is "Open", 8 is "Menu" with the menu bar items). Apps whose plugin shows a list
+      // (T3 Code, Zed, Ardia) keep 9/6/3 for it. Your tiles win over plugin actions.
       // "badges": true/false turns the Dock badge on this app's tiles on or off.
       "apps": {
         "Mail": { "badges": false },

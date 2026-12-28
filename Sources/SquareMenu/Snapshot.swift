@@ -25,7 +25,7 @@ enum Snapshot {
             Badges.perApp = config.appBadges
             let (root, rootProblems) = await Resolver.root(config.root)
             menu.root = root
-            problems += rootProblems
+            problems += rootProblems + (await Resolver.appListConflicts())
         } catch {
             fail(error.localizedDescription)
         }

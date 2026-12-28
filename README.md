@@ -61,7 +61,7 @@ The modifier is configurable (`ctrl`, `alt`, `cmd`, `shift` or a combination).
 - **Tiles** open an app, a file or a link, run an action, or open a **folder** (a submenu).
 - In a submenu the **center** shows a small copy of the parent menu: that's the "back" button.
 - In folders with a list, the **right column** (9, 6, 3) is a scrollable list, and the five tiles on the left are actions.
-- **App menu** (Ctrl+Num5, or an app tile): 7 opens the app, 8 is "Menu" with the app's menu bar items (File, Edit, View…), 4, 1, 2 are your own actions for this app, and the right column lists things like recent projects. Before an action the app is brought to the front, so shortcuts go to it.
+- **App menu** (Ctrl+Num5, or an app tile): 7 opens the app, 8 is "Menu" with the app's menu bar items (File, Edit, View…), the other keys are your own actions for this app. Apps with a plugin (T3 Code, Zed, Ardia) show a list in the right column (recent projects, threads, tabs); for other apps 9, 6, 3 are free for your tiles too. Before an action the app is brought to the front, so shortcuts go to it.
 - **Badges**: a tile of a running app shows its Dock badge (e.g. the unread count in a messenger).
 - Slow tiles never block the menu: they show a spinner and fill in when ready.
 
@@ -94,7 +94,7 @@ Each tile is `{ "<plugin>": <settings> }` on a numpad key:
   // Dock badges (unread counts) on app tiles: true (default) or false.
   "badges": true,
 
-  // Per app: your own actions in its menu (keys 4, 1, 2) and its badge on or off.
+  // Per app: your own actions in its menu (9, 4, 6, 1, 2, 3; 9/6/3 only if the app has no list) and its badge on or off.
   "apps": {
     "Safari": { "tiles": { "4": { "style": { "title": "New tab", "action": { "keys": ["cmd+t"] } } } } },
     "Mail": { "badges": false }
@@ -115,7 +115,7 @@ Each tile is `{ "<plugin>": <settings> }` on a numpad key:
 |---|---|
 | `open` | Open an app, a file or folder, or a link |
 | `fs` | A folder: actions on the left, contents on the right; sorting (`sort`, `order`), depth (`depth`) |
-| `folder` | Your own folder with any tiles (`grid`: 8 tiles, `list`: 5 tiles + a list) |
+| `folder` | Your own folder with any tiles; with `list`, the right column is a list |
 | `app` | The menu of an app. T3 Code, Zed and Ardia get a live tile and a list of threads / recent projects / tabs |
 | `style` | A custom title, icon and color for any tile |
 | `command` | Run a command, or toggle a background service (SSH tunnel, `caffeinate`, `docker compose`) |

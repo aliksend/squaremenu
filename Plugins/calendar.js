@@ -83,7 +83,7 @@ function todayView(o) {
   const status = sm.calendar.status();
   if (status !== "authorized") return noAccess(o, status);
   return { title: "Today", subtitle: "today's meetings", icon: { symbol: "calendar", color: "#7FB2FF" },
-    folder: { layout: "list" }, data: o };
+    folder: { list: true }, data: o };
 }
 
 plugin({

@@ -70,7 +70,7 @@ function tabTile(t) {
 function itemTile(it, section) {
   if (!Array.isArray(it.items)) return tabTile(it);
   return { title: it.name || it.label || "Group", subtitle: `${countTabs(it.items)} tabs`,
-    icon: { symbol: "folder.fill", color: "#B8A6F7" }, folder: { layout: "list" }, data: { section, group: it.id } };
+    icon: { symbol: "folder.fill", color: "#B8A6F7" }, folder: { list: true }, data: { section, group: it.id } };
 }
 
 const SECTIONS = [
@@ -100,7 +100,7 @@ plugin({
     if (!app.running) return { items: [], hasMore: false };
     const s = await space();
     const items = SECTIONS.map((x) => ({ title: x.title, subtitle: `${countTabs(s[x.key])} · ${x.subtitle}`,
-      icon: x.icon, folder: { layout: "list" }, data: { section: x.key } }));
+      icon: x.icon, folder: { list: true }, data: { section: x.key } }));
     return { items: items.slice(offset, offset + count), hasMore: offset + count < items.length };
   },
 

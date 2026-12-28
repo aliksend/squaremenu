@@ -75,7 +75,8 @@ enum After: String {
     case back
 }
 
-/// How to lay out folder contents.
+/// How folder contents are laid out: a folder with a list (`folder: { list: true }`,
+/// or `list` in the config) is `list`, any other is `grid`.
 enum Layout: String {
     /// 8 tiles around the center.
     case grid
@@ -181,11 +182,12 @@ struct Level {
     }
 
     static let gridSlots = [7, 8, 9, 4, 6, 1, 2, 3]
-    /// App menu: 7 is "Open", 8 is "Menu" (menu bar items); custom actions are 4, 1, 2.
+    /// App menu: 7 is "Open", 8 is "Menu" (menu bar items); actions go on the other slots
+    /// (9, 6, 3 only if no plugin gives the app a list).
     static let appOpenSlot = 7
     /// "Menu": the app's menu bar items (the host puts it there).
     static let appMenuSlot = 8
-    static let appActionSlots = [4, 1, 2]
+    static let appActionSlots = [9, 4, 6, 1, 2, 3]
     static let listTileSlots = [7, 8, 4, 1, 2]
     /// Right column slots, top to bottom.
     static let listColumnSlots = [9, 6, 3]
@@ -204,7 +206,7 @@ struct Level {
                 continue
             }
             guard allowed.contains(s) else {
-                NSLog("SquareMenu: \"\(title)\": slot \(s) is not available in layout \(layout.rawValue) (allowed: \(allowed)), \"\(n.title)\" not shown")
+                NSLog("SquareMenu: \"\(title)\": slot \(s) is not available\(layout == .list ? " (9, 6, 3 are the list)" : ""), \"\(n.title)\" not shown")
                 continue
             }
             guard self.tiles[s] == nil else {
@@ -216,7 +218,7 @@ struct Level {
         if layout == .list {
             self.list = list
         } else if !list.isEmpty {
-            NSLog("SquareMenu: \"\(title)\": only the list layout has a list, \(list.count) items not shown")
+            NSLog("SquareMenu: \"\(title)\": the folder has no list, \(list.count) items not shown")
         }
     }
 
