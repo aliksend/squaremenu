@@ -111,7 +111,7 @@ Each tile is `{ "<plugin>": <settings> }` on a numpad key:
 | `open` | Open an app, a file or folder, or a link |
 | `fs` | A folder: actions on the left, contents on the right; sorting (`sort`, `order`), depth (`depth`) |
 | `folder` | Your own folder with any tiles (`grid`: 8 tiles, `list`: 5 tiles + a list) |
-| `app` | The menu of an app. T3 Code and Zed get a live tile and a list of threads / recent projects |
+| `app` | The menu of an app. T3 Code, Zed and Ardia get a live tile and a list of threads / recent projects / tabs |
 | `style` | A custom title, icon and color for any tile |
 | `command` | Run a command, or toggle a background service (SSH tunnel, `caffeinate`, `docker compose`) |
 | `keys` | Send keys: shortcuts, media keys (play, next…), typed text |
