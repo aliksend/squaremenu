@@ -205,6 +205,15 @@ enum HostAPI {
             }
         }
         menu.setObject(menuClose, forKeyedSubscript: "close" as NSString)
+        // sm.menu.redraw(): this plugin has fresh data; its live tiles on screen are updated now
+        // (update(data) / appTile(app)) instead of at their next refresh. Nothing if the menu is closed.
+        let menuRedraw: @convention(block) () -> Void = {
+            DispatchQueue.main.async {
+                guard alive() else { return }
+                MenuController.shared?.redraw(plugin: pluginName)
+            }
+        }
+        menu.setObject(menuRedraw, forKeyedSubscript: "redraw" as NSString)
         sm.setObject(menu, forKeyedSubscript: "menu" as NSString)
 
         // sm.clipboard: get() → string, set(text).

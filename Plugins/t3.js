@@ -17,8 +17,8 @@ const T3 = sm.path.expand("~/.t3/bin/t3");
 const BUNDLE = "com.t3tools.t3code";
 const LIMIT = 50;
 const DB = sm.path.expand("~/.t3/userdata/statev2.sqlite");
-const REFRESH = 15000;
-const CACHE_MS = 10000;
+const REFRESH = 5000;
+const CACHE_MS = 4000;
 
 async function cli(args) {
   const r = await sm.proc.run(T3, [...args, "--json"], { timeout: 15000 });
@@ -78,7 +78,9 @@ function threadTile(t) {
 }
 
 let lastList = null; // the latest summary, for an instant tile
+let lastTime = 0; // when the fetch of lastList started
 let lastError = null;
+let shown = null; // what the host drew last (see redrawIfChanged)
 
 function summaryTile(list) {
   const running = list.filter((t) => t.status === "running").length;
@@ -95,6 +97,21 @@ function summaryTile(list) {
   };
 }
 
+// The tile from what is known now: the latest summary, the error or "loading…".
+function currentTile() {
+  if (lastList) return summaryTile(lastList);
+  if (lastError) return { title: "T3", subtitle: lastError, subtitleColor: "#FF8F80", icon: { app: BUNDLE }, refresh: 60000 };
+  return { title: "T3", subtitle: "loading…", icon: { app: BUNDLE }, refresh: REFRESH };
+}
+
+const tileKey = (t) => JSON.stringify([t.title, t.subtitle, t.subtitleColor]);
+
+// Fresh data arrived: ask the host to redraw the tile now, if it would look different.
+// The redraw calls appTile again; it gets the same (cached) fetch, so this doesn't loop.
+function redrawIfChanged() {
+  if (tileKey(currentTile()) !== shown) sm.menu.redraw();
+}
+
 plugin({
   description: "T3 Code: a live thread summary on the app tile, active threads in the app menu",
   apps: [BUNDLE],
@@ -107,13 +124,22 @@ plugin({
   },
 
   // The { "app": "T3 Code (Beta)" } tile. Doesn't wait for the CLI: the latest summary (or "loading…")
-  // right away, fresh data in the background; the host calls appTile again after refresh.
+  // right away; fresh data in the background, then sm.menu.redraw() redraws the tile with it.
+  // The host also calls appTile every REFRESH while the tile is on screen.
   appTile(app) {
-    activeThreads().then((l) => { lastList = l; lastError = null; },
-                         (e) => { lastList = null; lastError = String(e.message || e); sm.log(lastError); });
-    if (lastList) return summaryTile(lastList);
-    if (lastError) return { title: "T3", subtitle: lastError, subtitleColor: "#FF8F80", icon: { app: BUNDLE }, refresh: 60000 };
-    return { title: "T3", subtitle: "loading…", icon: { app: BUNDLE }, refresh: 500 };
+    const fetch = activeThreads();
+    const started = cache ? cache.time : Date.now(); // the fetch may have started at an earlier call
+    fetch.then((l) => {
+      if (started <= lastTime) return; // not newer than what we have
+      lastList = l; lastTime = started; lastError = null;
+      redrawIfChanged();
+    }, (e) => {
+      lastList = null; lastError = String(e.message || e); sm.log(lastError);
+      redrawIfChanged();
+    });
+    const t = currentTile();
+    shown = tileKey(t);
+    return t;
   },
 
   // The thread list on the right of the app menu; actions live in the apps config section.

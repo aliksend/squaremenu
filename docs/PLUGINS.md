@@ -129,7 +129,7 @@ plugin({
 
 Any function can be `async` (or return a Promise). The host waits up to 15 seconds for an answer, but the menu never stalls: if the plugin hasn't answered within **250 ms**, a spinner is drawn in place of the tile (and a folder opens right away with a spinner), and the tile is replaced when the answer arrives.
 
-Good practice for network plugins: `tile()` returns a tile right away (with the latest data or "loading…" and a short `refresh`) and fetches data in the background. `weather` and `crypto` (and `t3` in `appTile`) work this way. While there is no answer, the tile shows a spinner, and "back" cancels the wait.
+Good practice for network plugins: `tile()` returns a tile right away (with the latest data or "loading…" and a `refresh`) and fetches data in the background. `weather` and `crypto` (and `t3` in `appTile`) work this way. When the data arrives, `sm.menu.redraw()` asks the host to redraw the plugin's live tiles now instead of at their next `refresh` (`t3` does this; it redraws only if the tile would change, since the redraw calls `appTile`/`update` again). While there is no answer, the tile shows a spinner, and "back" cancels the wait.
 
 | Function | When it is called | Returns |
 |---|---|---|
@@ -275,6 +275,7 @@ There are no Node.js or browser APIs (`require`, `fetch`). A plugin has only wha
 | `await sm.ax.press(bundleId, path)` | bring the app to the front and press the menu item |
 | `sm.ax.trusted()`, `sm.ax.requestAccess()` | whether the Accessibility permission is granted; request it (system dialog and Settings) |
 | `await sm.menu.close()` | close the menu (e.g. so that keys go to the active app) |
+| `sm.menu.redraw()` | the plugin has fresh data: its live tiles (with `refresh`) on the current level are updated now via `update(data)` / `appTile(app)`. Nothing if the menu is closed |
 | `sm.clipboard.get()`, `sm.clipboard.set(text)` | clipboard |
 | `sm.calendar.status()` | `authorized` / `notDetermined` / `denied` / … without asking for permission |
 | `await sm.calendar.requestAccess()` | request calendar access (system dialog) |

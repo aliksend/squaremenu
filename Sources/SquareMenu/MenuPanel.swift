@@ -344,6 +344,16 @@ final class MenuController: NSObject, NSWindowDelegate {
         }
     }
 
+    /// `sm.menu.redraw()` from a plugin: update its live tiles on the current level right away.
+    func redraw(plugin: String) {
+        guard dryRun || panel.isVisible, let level = model.levels.last else { return }
+        for slot in 1...9 where slot != 5 {
+            guard let n = level.node(at: slot), n.refresh?.plugin == plugin else { continue }
+            refreshTasks[n.id]?.cancel()
+            scheduleRefresh(id: n.id, after: 0)
+        }
+    }
+
     private func stopRefresh() {
         refreshTasks.values.forEach { $0.cancel() }
         refreshTasks.removeAll()
