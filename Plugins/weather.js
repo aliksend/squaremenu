@@ -6,8 +6,12 @@
 //
 // Tile: current temperature and conditions. A press opens a submenu with an 8-day forecast;
 // a press on a day opens the Weather app.
+// The tile is drawn at once from the latest forecast; a fresh one comes in the background and
+// the tile is redrawn when it arrives (sm.menu.redraw).
 
 const REFRESH = 10 * 60 * 1000;
+// A forecast fetched this recently is not fetched again (weather changes slowly).
+const FRESH_MS = 5 * 60 * 1000;
 const GRID = [7, 8, 9, 4, 6, 1, 2, 3];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -57,7 +61,7 @@ async function forecast(o) {
 
 const deg = (v) => `${Math.round(v)}°`;
 
-function view(o, f, error) {
+function view(o, f) {
   if (!f) {
     return { title: o.city || "Weather", subtitle: "no data", icon: { symbol: "cloud", color: "#A9A3D6" },
              folder: true, refresh: 60000, data: o };
@@ -75,33 +79,57 @@ function view(o, f, error) {
   };
 }
 
-// The latest forecast and the in-flight request per tile: tile() draws right away, data comes in the background.
+// Per tile: the latest forecast and when it came, whether the last fetch failed, the fetch in flight.
 const last = {};
+const lastAt = {};
+const failed = {};
 const inflight = {};
 const keyOf = (o) => JSON.stringify(o);
+const where = (o) => o.city || `${o.latitude}, ${o.longitude}`;
 
 function fetchForecast(o) {
   const k = keyOf(o);
   if (!inflight[k]) {
     inflight[k] = forecast(o)
-      .then((f) => { last[k] = f; return f; })
+      .then((f) => { last[k] = f; lastAt[k] = Date.now(); failed[k] = false; },
+            (e) => { failed[k] = true; sm.log(`${where(o)}: ${e.message || e}`); })
       .finally(() => { delete inflight[k]; });
   }
   return inflight[k];
 }
 
-function loadingView(o) {
-  return { title: o.city || "Weather", subtitle: "loading…", icon: { symbol: "cloud", color: "#A9A3D6" },
-           folder: true, refresh: 500, data: o };
+// Fresh data: the running fetch, nothing if the forecast is recent enough, otherwise a new fetch.
+function fresh(o) {
+  const k = keyOf(o);
+  if (inflight[k]) return inflight[k];
+  if (last[k] && Date.now() - lastAt[k] < FRESH_MS) return Promise.resolve();
+  return fetchForecast(o);
 }
 
-async function load(o) {
-  try {
-    return view(o, await fetchForecast(o));
-  } catch (e) {
-    sm.log(`${o.city || `${o.latitude}, ${o.longitude}`}: ${e.message || e}`);
-    return view(o, null);
-  }
+function loadingView(o) {
+  return { title: o.city || "Weather", subtitle: "loading…", icon: { symbol: "cloud", color: "#A9A3D6" },
+           folder: true, refresh: REFRESH, data: o };
+}
+
+// The tile from what is known now: the latest forecast (even if a newer fetch failed), "no data" or "loading…".
+function current(o) {
+  const k = keyOf(o);
+  return last[k] ? view(o, last[k]) : failed[k] ? view(o, null) : loadingView(o);
+}
+
+// What the host drew last per tile, so a redraw is asked for only when the tile would change
+// (a redraw calls update() again, which must not loop).
+const shown = {};
+const tileKey = (t) => JSON.stringify([t.title, t.subtitle, t.icon]);
+
+function show(o) {
+  const t = current(o);
+  shown[keyOf(o)] = tileKey(t);
+  return t;
+}
+
+function redrawIfChanged(o) {
+  if (tileKey(current(o)) !== shown[keyOf(o)]) sm.menu.redraw();
 }
 
 function opts(p) {
@@ -125,14 +153,15 @@ plugin({
     if (typeof params === "string") params = { city: params };
     params = params || {};
     const o = opts(params);
-    // Don't wait for the network: the tile comes right away (with previous data or "loading…"), the forecast in the background.
-    fetchForecast(o).catch((e) => sm.log(`${o.city || `${o.latitude}, ${o.longitude}`}: ${e.message || e}`));
-    const f = last[keyOf(o)];
-    return f ? view(o, f) : loadingView(o);
+    // Don't wait for the network: the tile comes right away (with the previous forecast or "loading…"),
+    // the forecast in the background, then a redraw if it changed the tile.
+    fresh(o).then(() => redrawIfChanged(o));
+    return show(o);
   },
 
-  update(o) {
-    return load(o);
+  async update(o) {
+    await fresh(o);
+    return show(o);
   },
 
   // 8-day forecast, a tile per day.

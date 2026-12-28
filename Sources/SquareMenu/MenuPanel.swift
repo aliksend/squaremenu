@@ -344,13 +344,34 @@ final class MenuController: NSObject, NSWindowDelegate {
         }
     }
 
-    /// `sm.menu.redraw()` from a plugin: update its live tiles on the current level right away.
+    /// `sm.menu.redraw()` from a plugin: update its live tiles now. On the current level through the
+    /// refresh timers (they restart from now); elsewhere (parent levels drawn as miniatures, the root
+    /// while the menu is closed) in place, so the tile is already fresh when it shows up.
     func redraw(plugin: String) {
-        guard dryRun || panel.isVisible, let level = model.levels.last else { return }
-        for slot in 1...9 where slot != 5 {
-            guard let n = level.node(at: slot), n.refresh?.plugin == plugin else { continue }
-            refreshTasks[n.id]?.cancel()
-            scheduleRefresh(id: n.id, after: 0)
+        var current = Set<UUID>()
+        if dryRun || panel.isVisible, let level = model.levels.last {
+            for slot in 1...9 where slot != 5 {
+                guard let n = level.node(at: slot), n.refresh?.plugin == plugin else { continue }
+                current.insert(n.id)
+                refreshTasks[n.id]?.cancel()
+                scheduleRefresh(id: n.id, after: 0)
+            }
+        }
+        var others: [UUID: Node] = [:]
+        for n in root.tiles.values + model.levels.flatMap({ Array($0.tiles.values) + $0.list })
+        where n.refresh?.plugin == plugin && !current.contains(n.id) {
+            others[n.id] = n
+        }
+        for n in others.values {
+            Task { [weak self] in
+                do {
+                    var new = try await Resolver.update(n)
+                    new.refresh?.updatedAt = Date()
+                    self?.replaceEverywhere(new)
+                } catch {
+                    NSLog("SquareMenu: redraw \"\(n.title)\": \(error.localizedDescription)")
+                }
+            }
         }
     }
 

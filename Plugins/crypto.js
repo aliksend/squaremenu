@@ -8,18 +8,23 @@
 // A press opens the coin page on coingecko.com.
 // The free CoinGecko API strictly limits the request rate: prices of all tiles
 // are requested in one request once a minute, charts once every 15 minutes.
-// The chart appears with the next tile refresh (via refresh).
+// The tile is drawn at once from the latest data; fresh data comes in the background and
+// the tile is redrawn when it arrives (sm.menu.redraw).
 
 const API = "https://api.coingecko.com/api/v3";
 const PRICE_REFRESH = 60 * 1000;
 const CHART_REFRESH = 15 * 60 * 1000;
+// A price fetched this recently is not fetched again (redraws and other tiles reuse it).
+const FRESH_MS = 30 * 1000;
 
 const SYMBOLS = { bitcoin: "BTC", ethereum: "ETH", solana: "SOL", tether: "USDT", "the-open-network": "TON",
   ripple: "XRP", dogecoin: "DOGE", cardano: "ADA", litecoin: "LTC", tron: "TRX", monero: "XMR" };
 const CURRENCY = { usd: "$", eur: "€", gbp: "£", rub: "₽", jpy: "¥", cny: "¥" };
 
-// Latest data per coin: { price, change, chart: [numbers], chartAt, error }.
+// Latest data per coin: { price, change, chart: [numbers], chartAt, error, at, loading }.
 const state = {};
+const keyOf = (o) => o.coin + o.currency + o.days;
+const stateOf = (o) => (state[keyOf(o)] ||= {});
 
 function opts(p) {
   if (p.apiKey) apiKey = p.apiKey;
@@ -113,7 +118,7 @@ function chart(o) {
 }
 
 async function load(o) {
-  const s = (state[o.coin + o.currency + o.days] ||= {});
+  const s = stateOf(o);
   try {
     const row = await price(o.coin, o.currency);
     if (!row) throw new Error(`coin "${o.coin}" not found on CoinGecko`);
@@ -126,12 +131,37 @@ async function load(o) {
   }
   if (o.chart && !s.error && (!s.chartAt || Date.now() - s.chartAt > CHART_REFRESH)) {
     s.chartAt = Date.now();
-    chart(o).then((v) => { s.chart = v; }).catch((e) => {
+    chart(o).then((v) => { s.chart = v; redrawIfChanged(o); }).catch((e) => {
       s.chartAt = Date.now() - CHART_REFRESH + 60000; // retry in a minute
       sm.log(`${o.coin}: chart: ${e.message || e}`);
     });
   }
   return s;
+}
+
+// Fresh data: the running fetch, nothing if the price is recent enough, otherwise a new fetch.
+function fresh(o) {
+  const s = stateOf(o);
+  if (s.loading) return s.loading;
+  if (s.at && !s.error && Date.now() - s.at < FRESH_MS) return Promise.resolve();
+  s.at = Date.now();
+  s.loading = load(o).finally(() => { s.loading = null; });
+  return s.loading;
+}
+
+// What the host drew last per coin, so a redraw is asked for only when the tile would change
+// (a redraw calls update() again, which must not loop).
+const shown = {};
+const tileKey = (t) => JSON.stringify([t.title, t.subtitle, t.icon, t.background]);
+
+function show(o) {
+  const t = view(o, stateOf(o));
+  shown[keyOf(o)] = tileKey(t);
+  return t;
+}
+
+function redrawIfChanged(o) {
+  if (tileKey(view(o, stateOf(o))) !== shown[keyOf(o)]) sm.menu.redraw();
 }
 
 function view(o, s) {
@@ -148,7 +178,7 @@ function view(o, s) {
     subtitleColor: s.change == null ? undefined : up ? "#4FD8B8" : "#FF8F80",
     icon: { text: s.price == null ? "—" : formatPrice(s.price, o.currency) },
     background: chart ? { svg: chart } : undefined,
-    refresh: s.price == null && !s.error ? 500 : s.error ? 15000 : o.chart && !s.chart ? 5000 : PRICE_REFRESH,
+    refresh: s.error ? 15000 : PRICE_REFRESH,
     data: o,
   };
 }
@@ -173,13 +203,15 @@ plugin({
     params = params || {};
     const o = opts(params);
     if (!o.coin) throw new Error("the coin parameter is required");
-    // Don't wait for the network: the tile comes right away, the price in the background (updated via refresh).
-    load(o);
-    return view(o, state[o.coin + o.currency + o.days] || {});
+    // Don't wait for the network: the tile comes right away, the price in the background,
+    // then a redraw if it changed the tile.
+    fresh(o).then(() => redrawIfChanged(o));
+    return show(o);
   },
 
   async update(o) {
-    return view(o, await load(o));
+    await fresh(o);
+    return show(o);
   },
 
   activate(o) {
