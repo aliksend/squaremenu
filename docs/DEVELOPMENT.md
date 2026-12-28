@@ -43,7 +43,7 @@ Environment variables for development:
 - `SQUAREMENU_CONFIG=<path>`: use another config file (a missing file is created as the sample).
 - `SQUAREMENU_FRONT_APP=<bundle id>`: pretend this app is in front (the root center and Num5).
 
-`SquareMenu --schema [path]` writes the config JSON Schema (next to the config by default) and exits.
+`SquareMenu --schema [path]` writes the config JSON Schema (next to the config by default) and exits. `SquareMenu --help` lists all flags and environment variables; an unknown `--` flag is an error (exit code 2), so a typo doesn't start a second copy of the app.
 
 ## Repository layout
 
