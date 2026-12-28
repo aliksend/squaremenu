@@ -103,6 +103,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task {
             Theme.spec = config.theme
             Resolver.appsConfig = config.apps
+            Badges.enabled = config.badges
+            Badges.perApp = config.appBadges
             let (root, rootProblems) = await Resolver.root(config.root)
             // A newer reload started meanwhile: its result wins.
             guard generation == reloadGeneration else { return }

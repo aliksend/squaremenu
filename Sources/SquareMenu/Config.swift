@@ -15,6 +15,9 @@ struct Config {
     var theme = ThemeSpec()
     /// Custom app actions: bundle id → { tiles }.
     var apps: [String: [String: Any]] = [:]
+    /// Dock badges on app tiles (default on); `apps.<app>.badges` overrides it per app (bundle id → on).
+    var badges = true
+    var appBadges: [String: Bool] = [:]
     /// Non-fatal problems (e.g. an `apps` entry for an app that is not installed).
     var warnings: [String] = []
     /// Plugin settings: name → settings (`sm.config` in the plugin).
@@ -101,6 +104,11 @@ enum ConfigLoader {
             config.plugins = d
         }
 
+        if let b = dict["badges"] {
+            guard let on = bool(b) else { throw ConfigError.message("\(fileName): badges must be true or false") }
+            config.badges = on
+        }
+
         if let apps = dict["apps"] {
             guard let a = apps as? [String: Any] else {
                 throw ConfigError.message("\(fileName): apps must be an object { \"Zed\": { tiles } }")
@@ -109,8 +117,13 @@ enum ConfigLoader {
                 guard let v = value as? [String: Any] else {
                     throw ConfigError.message("\(fileName): apps.\(name) must be an object { tiles }")
                 }
-                for key in v.keys where key != "tiles" {
-                    throw ConfigError.message("\(fileName): apps.\(name): unknown key \"\(key)\" (only tiles)")
+                for key in v.keys where key != "tiles" && key != "badges" {
+                    throw ConfigError.message("\(fileName): apps.\(name): unknown key \"\(key)\" (allowed: tiles, badges)")
+                }
+                var badge: Bool?
+                if let b = v["badges"] {
+                    guard let on = bool(b) else { throw ConfigError.message("\(fileName): apps.\(name).badges must be true or false") }
+                    badge = on
                 }
                 guard let info = AppInfo(name) else {
                     // Not installed (e.g. a config shared between machines): skip, don't break the menu.
@@ -121,6 +134,7 @@ enum ConfigLoader {
                     throw ConfigError.message("\(fileName): apps.\(name).tiles: slots 4, 1, 2 (7 is \"Open\", 8 is \"Menu\", 9, 6, 3 are the list), not \(key)")
                 }
                 config.apps[info.bundleId] = v
+                if let badge { config.appBadges[info.bundleId] = badge }
             }
         }
 
@@ -141,6 +155,12 @@ enum ConfigLoader {
         return config
     }
 
+    /// A JSON true/false (not a number: NSNumber(1) is also `as? Bool`).
+    private static func bool(_ v: Any) -> Bool? {
+        guard let n = v as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() else { return nil }
+        return n.boolValue
+    }
+
     static let sample = """
     // SquareMenu config. Format: JSONC (JSON with comments).
     // The schema for editor hints (config.schema.json) is created next to the config automatically.
@@ -155,6 +175,10 @@ enum ConfigLoader {
 
       // Theme: "indigo" (default), "light", "graphite", "nord", "solarized" or { "preset": …, custom colors }.
       "theme": "indigo",
+
+      // Dock badges (unread counts) on app tiles: true (default) or false.
+      // One app: "badges": true/false in its "apps" entry (see below).
+      "badges": true,
 
       // Root menu cells. Key is a numpad key:
       //   7 8 9
@@ -210,7 +234,9 @@ enum ConfigLoader {
 
       // Custom actions in the app menu (Num5 or { "app": … }): slots 4, 1, 2
       // (7 is "Open", 8 is "Menu" with the menu bar items, 9/6/3 are the list).
+      // "badges": true/false turns the Dock badge on this app's tiles on or off.
       "apps": {
+        "Mail": { "badges": false },
         // Before the action the app comes to the front by itself: ⌘T goes to Safari.
         "Safari": {
           "tiles": {

@@ -62,6 +62,7 @@ The modifier is configurable (`ctrl`, `alt`, `cmd`, `shift` or a combination).
 - In a submenu the **center** shows a small copy of the parent menu: that's the "back" button.
 - In folders with a list, the **right column** (9, 6, 3) is a scrollable list, and the five tiles on the left are actions.
 - **App menu** (Ctrl+Num5, or an app tile): 7 opens the app, 8 is "Menu" with the app's menu bar items (File, Edit, View…), 4, 1, 2 are your own actions for this app, and the right column lists things like recent projects. Before an action the app is brought to the front, so shortcuts go to it.
+- **Badges**: a tile of a running app shows its Dock badge (e.g. the unread count in a messenger).
 - Slow tiles never block the menu: they show a spinner and fill in when ready.
 
 ## Configuration
@@ -90,9 +91,13 @@ Each tile is `{ "<plugin>": <settings> }` on a numpad key:
     "3": { "style": { "title": "GitHub", "symbol": "globe", "action": { "open": "https://github.com" } } }
   },
 
-  // Your own actions in app menus (keys 4, 1, 2).
+  // Dock badges (unread counts) on app tiles: true (default) or false.
+  "badges": true,
+
+  // Per app: your own actions in its menu (keys 4, 1, 2) and its badge on or off.
   "apps": {
-    "Safari": { "tiles": { "4": { "style": { "title": "New tab", "action": { "keys": ["cmd+t"] } } } } }
+    "Safari": { "tiles": { "4": { "style": { "title": "New tab", "action": { "keys": ["cmd+t"] } } } } },
+    "Mail": { "badges": false }
   },
 
   // Plugin settings, e.g. actions for every fs folder ({path} and {name} are filled in).

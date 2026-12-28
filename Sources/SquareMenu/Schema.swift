@@ -73,6 +73,10 @@ enum Schema {
                     "description": "Appearance: a theme name or an object",
                     "anyOf": [["enum": presets], ["type": "object", "properties": themeProps, "additionalProperties": false]],
                 ],
+                "badges": [
+                    "description": "Dock badges (unread counts) on app tiles; apps.<app>.badges overrides it for one app",
+                    "type": "boolean",
+                ],
                 "plugins": [
                     "description": "Plugin settings: plugin name → its settings",
                     "type": "object",
@@ -81,13 +85,14 @@ enum Schema {
                     }),
                 ],
                 "apps": [
-                    "description": "Custom actions in the app menu: name or bundle id → { tiles (4, 1, 2; 7 is \"Open\", 8 is \"Menu\", 9/6/3 is the plugin list) }",
+                    "description": "App settings: name or bundle id → { tiles (4, 1, 2; 7 is \"Open\", 8 is \"Menu\", 9/6/3 is the plugin list), badges }",
                     "type": "object",
                     "additionalProperties": [
                         "type": "object",
                         "properties": [
                             "tiles": ["type": "object", "propertyNames": ["enum": ["4", "1", "2"]],
                                       "additionalProperties": ["$ref": "#/definitions/cell"]],
+                            "badges": ["type": "boolean", "description": "Dock badge on this app's tiles (overrides the top-level badges)"],
                         ],
                         "additionalProperties": false,
                     ],

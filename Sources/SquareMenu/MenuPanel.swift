@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// Menu window. An `NSPanel` with `.nonactivatingPanel`: takes the keyboard
@@ -46,6 +47,7 @@ final class MenuController: NSObject, NSWindowDelegate {
     private var loadTask: Task<Void, Never>?
     private var loading: Bool { loadTask != nil }
     private var keyMonitor: Any?
+    private var levelsWatch: AnyCancellable?
     private lazy var panel: MenuPanel = {
         let host = NSHostingView(rootView: MenuView(model: model))
         host.frame = NSRect(x: 0, y: 0, width: Theme.size, height: Theme.windowHeight)
@@ -62,6 +64,8 @@ final class MenuController: NSObject, NSWindowDelegate {
         // Mouse: a click on a tile is like pressing its digit; the list arrows scroll.
         model.onTap = { [weak self] slot in self?.press(digit: slot) }
         model.onScroll = { [weak self] pages in self?.scroll(pages) }
+        // New tiles on screen: read their badges now. $levels fires before the change, hence the hop.
+        levelsWatch = model.$levels.receive(on: RunLoop.main).sink { _ in Badges.shared.poke() }
     }
 
     /// Accumulated wheel/trackpad scroll (a page every `scrollStep` points).
@@ -119,6 +123,7 @@ final class MenuController: NSObject, NSWindowDelegate {
         }
         panel.makeKeyAndOrderFront(nil)
         restartRefresh()
+        Badges.shared.start { [weak self] in self?.visibleNodes() ?? [] }
         if keyMonitor == nil {
             keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .scrollWheel]) { [weak self] event in
                 guard let self, self.panel.isKeyWindow else { return event }
@@ -139,6 +144,14 @@ final class MenuController: NSObject, NSWindowDelegate {
         if !dryRun { panel.orderOut(nil) }
         cancelLoading()
         stopRefresh()
+        Badges.shared.stop()
+    }
+
+    /// Tiles on screen: every level (the parents are drawn as miniatures) and the root center.
+    func visibleNodes() -> [Node] {
+        model.levels.flatMap { level in
+            (1...9).compactMap { level.node(at: $0) } + [level.center].compactMap { $0 }
+        }
     }
 
     /// Mod+NumN with the menu closed: an action runs right away, a folder opens the menu in it.

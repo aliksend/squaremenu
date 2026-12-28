@@ -18,9 +18,11 @@ enum Snapshot {
         var problems: [String] = []
         do {
             let config = try ConfigLoader.load()
-            problems = PluginHost.shared.reload(settings: config.plugins)
+            problems = PluginHost.shared.reload(settings: config.plugins) + config.warnings
             Theme.spec = config.theme
             Resolver.appsConfig = config.apps
+            Badges.enabled = config.badges
+            Badges.perApp = config.appBadges
             let (root, rootProblems) = await Resolver.root(config.root)
             menu.root = root
             problems += rootProblems
@@ -53,6 +55,7 @@ enum Snapshot {
             menu.handleKey(code: code)
             await menu.settle()
         }
+        await Badges.shared.refresh(menu.visibleNodes())
         let levels = menu.model.levels.map(\.title).joined(separator: " › ")
         print("levels: \(levels)")
 

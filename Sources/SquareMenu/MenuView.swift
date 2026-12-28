@@ -175,6 +175,7 @@ struct TileView: View {
     /// The tile under the mouse cursor is slightly lighter.
     var hovered = false
     var error = false
+    @ObservedObject private var badges = Badges.shared
 
     var body: some View {
         let shape = UnevenRoundedRectangle(cornerRadii: radii, style: .continuous)
@@ -186,6 +187,9 @@ struct TileView: View {
             VStack(spacing: (node.subtitle == nil ? 10 : 6) * Theme.scale) {
                 IconView(icon: node.icon, ink: highlighted ? Theme.accentInk : nil)
                     .frame(width: node.icon.isText ? Theme.cell - 20 : 40 * Theme.scale, height: 40 * Theme.scale)
+                    .overlay(alignment: .topTrailing) {
+                        if let badge = badges.label(for: node) { BadgeView(label: badge) }
+                    }
                 Text(node.title)
                     .font(Theme.font(14, .medium))
                     .foregroundStyle(ink)
@@ -255,6 +259,26 @@ struct TileView: View {
             bottomTrailing: slot == 3 ? big : small,
             topTrailing: slot == 9 ? big : small
         )
+    }
+}
+
+/// The app's Dock badge at the top right corner of its icon, as in the Dock.
+struct BadgeView: View {
+    let label: String
+
+    var body: some View {
+        let s = Theme.scale
+        Text(label)
+            .font(Theme.font(11, .semibold))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .padding(.horizontal, 5 * s)
+            .frame(minWidth: 18 * s, minHeight: 18 * s)
+            .background(Capsule().fill(Color(nsColor: NSColor(hex: "#FF3B30")!)))
+            .fixedSize()
+        // The right end of the badge sits on the icon's corner; long labels grow to the left.
+        .alignmentGuide(.trailing) { $0.width - $0.height / 2 - 3 * s }
+        .alignmentGuide(.top) { $0.height / 2 - 3 * s }
     }
 }
 
